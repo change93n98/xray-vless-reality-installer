@@ -112,6 +112,28 @@ sudo ss -lntp 'sport = :443'
 重启服务会短暂中断现有连接，但不会重新生成节点参数。服务端配置中包含 Reality 私钥，请妥善保管备份，不要将其提交到仓库或公开分享。
 
 ---
+
+## 🌐 可选增强：Cloudflare WARP 纯 IPv4 分流（解决 Google AI / Gemini / Antigravity 地区不支持）
+
+如果 VPS 原生 IP 在第三方 IP 库显示为美区，但访问 Google AI（Gemini / Antigravity）仍提示地区不支持，可使用本分支独立的后置增强脚本 [`setup-warp-google-routing.py`](./setup-warp-google-routing.py)（不修改 `install.py`，也不接管 VPS 系统路由）：
+
+- 安装并启动 `cloudflare-warp` 本地 `proxy` 模式（`127.0.0.1:40000`）；
+- 为已有 Xray 配置开启入站 `sniffing`，并将 Google / Gemini / Antigravity 域名分流至 **纯 IPv4 WARP 出站**（`targetStrategy: "UseIPv4"`，规避 WARP IPv6 判区异常）；
+- 默认保留原有 VLESS 凭据与监听端口（兼容 `nginx` 443 SNI 复用），修改前自动备份并用 `xray run -test` 校验。
+
+```bash
+curl -fL https://raw.githubusercontent.com/change93n98/xray-vless-reality-installer/feat/warp-google-routing/setup-warp-google-routing.py -o setup-warp-google-routing.py
+sudo python3 setup-warp-google-routing.py
+```
+
+常用附加操作：
+- 只读检测 WARP IPv4 与 Gemini 状态：`python3 setup-warp-google-routing.py --check-only`
+- 刷新 WARP 出口 IP：`sudo python3 setup-warp-google-routing.py --refresh-warp`
+- 分流的同时刷新 VLESS 凭据：`sudo python3 setup-warp-google-routing.py --rotate-vless`
+
+完整说明与全部参数见 [WARP-GOOGLE-ROUTING.md](./WARP-GOOGLE-ROUTING.md)。
+
+---
 ## 工作原理
 
 该脚本主要执行以下步骤：
